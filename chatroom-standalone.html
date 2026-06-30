@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗨️ Chatroom - Standalone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100vh;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        #authScreen {
+            align-items: center;
+            justify-content: center;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+        }
+
+        .auth-box {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .auth-box h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 5px;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #999;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .auth-form input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .auth-form input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .error-msg {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .chat-container {
+            display: flex;
+            height: 100vh;
+            background: #fff;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #34495e;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #34495e;
+        }
+
+        .sidebar-header h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .btn-logout {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-logout:hover {
+            background: #c0392b;
+        }
+
+        .sidebar-section {
+            padding: 15px;
+            flex: 1;
+        }
+
+        .sidebar-section h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #95a5a6;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .btn-new-server {
+            width: 100%;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .btn-new-server:hover {
+            background: #5568d3;
+        }
+
+        .servers-list {
+            list-style: none;
+        }
+
+        .servers-list li {
+            padding: 10px;
+            margin-bottom: 5px;
+            background: #34495e;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .servers-list li:hover {
+            background: #445566;
+        }
+
+        .servers-list li.active {
+            background: #667eea;
+        }
+
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .view {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: #999;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .chat-header {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .chat-header h2 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            color: #999;
+            font-size: 13px;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fff;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.own .message-bubble {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+        }
+
+        .message-header {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 3px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .message-bubble {
+            background: #f0f0f0;
+            padding: 12px;
+            border-radius: 8px;
+            max-width: 60%;
+            word-wrap: break-word;
+        }
+
+        .message-text {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message-photo {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+
+        .system-message {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin: 10px 0;
+            font-style: italic;
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        #messageInput {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: none;
+            min-height: 60px;
+            max-height: 120px;
+            margin-bottom: 10px;
+        }
+
+        #messageInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-icon {
+            background: #f0f0f0;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-icon:hover {
+            background: #e0e0e0;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-content h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .modal-content input,
+        .modal-content textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- AUTH SCREEN -->
+        <div id="authScreen" class="screen active">
+            <div class="auth-container">
+                <div class="auth-box">
+                    <h1>🗨️ Chatroom</h1>
+                    <p class="subtitle">Local Storage Chatroom</p>
+                    
+                    <form id="authForm" class="auth-form">
+                        <input type="text" id="username" placeholder="Enter a username" required>
+                        <button type="submit" class="btn-primary">Enter Chat</button>
+                        <p id="authError" class="error-msg"></p>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MAIN CHAT SCREEN -->
+        <div id="mainScreen" class="screen">
+            <div class="chat-container">
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-header">
+                        <h2>🗨️ Chatroom</h2>
+                        <div class="user-info">
+                            <span id="currentUsername"></span>
+                            <button onclick="logout()" class="btn-logout">Logout</button>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h3>Servers</h3>
+                        <button onclick="showCreateServer()" class="btn-new-server">+ New Server</button>
+                        <ul id="serversList" class="servers-list"></ul>
+                    </div>
+                </aside>
+                
+                <!-- Main Chat Area -->
+                <main class="chat-main">
+                    <!-- Server Selection Screen -->
+                    <div id="selectServerView" class="view active">
+                        <div class="empty-state">
+                            <div class="empty-icon">📡</div>
+                            <h2>Select a Server</h2>
+                            <p>Choose an existing server or create a new one to start chatting</p>
+                            <button onclick="showCreateServer()" class="btn-primary" style="margin-top: 10px; width: 200px;">Create New Server</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Chat Room View -->
+                    <div id="chatView" class="view">
+                        <div class="chat-header">
+                            <h2 id="currentServerName"></h2>
+                            <p id="serverDescription"></p>
+                        </div>
+                        
+                        <div class="messages-container" id="messagesContainer"></div>
+                        
+                        <div class="chat-input-area">
+                            <textarea id="messageInput" placeholder="Type a message..."></textarea>
+                            <div class="input-actions">
+                                <button onclick="uploadPhoto()" class="btn-icon">📸 Photo</button>
+                                <button onclick="sendMessage()" class="btn-primary">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MODALS -->
+    
+    <!-- Create Server Modal -->
+    <div id="createServerModal" class="modal">
+        <div class="modal-content">
+            <h2>Create New Server</h2>
+            <input type="text" id="serverName" placeholder="Server Name" required>
+            <textarea id="serverDesc" placeholder="Description (optional)"></textarea>
+            <div class="modal-actions">
+                <button onclick="createServer()" class="btn-primary">Create</button>
+                <button onclick="closeModal('createServerModal')" class="btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <input type="file" id="photoInput" accept="image/*" style="display: none;">
+    
+    <script>
+        // ==================== LOCAL STORAGE CHATROOM ====================
+        
+        let currentUser = null;
+        let currentServer = null;
+        let servers = [];
+        let messageId = 0;
+        
+        // Initialize
+        window.addEventListener('load', () => {
+            loadFromStorage();
+            checkAuth();
+        });
+        
+        function loadFromStorage() {
+            const stored = localStorage.getItem('chatroom_data');
+            if (stored) {
+                const data = JSON.parse(stored);
+                servers = data.servers || [];
+                messageId = data.messageId || 0;
+            }
+        }
+        
+        function saveToStorage() {
+            localStorage.setItem('chatroom_data', JSON.stringify({
+                servers,
+                messageId
+            }));
+        }
+        
+        function checkAuth() {
+            const username = localStorage.getItem('chatroom_user');
+            if (username) {
+                currentUser = { username };
+                showMainScreen();
+                renderServersList();
+            } else {
+                showAuthScreen();
+            }
+        }
+        
+        document.getElementById('authForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            if (!username) {
+                document.getElementById('authError').textContent = 'Please enter a username';
+                return;
+            }
+            currentUser = { username };
+            localStorage.setItem('chatroom_user', username);
+            showMainScreen();
+            renderServersList();
+        });
+        
+        function logout() {
+            currentUser = null;
+            currentServer = null;
+            localStorage.removeItem('chatroom_user');
+            showAuthScreen();
+            document.getElementById('username').value = '';
+        }
+        
+        function showAuthScreen() {
+            document.getElementById('authScreen').classList.add('active');
+            document.getElementById('mainScreen').classList.remove('active');
+        }
+        
+        function showMainScreen() {
+            document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('mainScreen').classList.add('active');
+            document.getElementById('currentUsername').textContent = currentUser.username;
+        }
+        
+        function showCreateServer() {
+            openModal('createServerModal');
+        }
+        
+        function createServer() {
+            const name = document.getElementById('serverName').value.trim();
+            if (!name) {
+                alert('Please enter a server name');
+                return;
+            }
+            
+            const server = {
+                id: Date.now(),
+                name,
+                description: document.getElementById('serverDesc').value,
+                messages: []
+            };
+            
+            servers.push(server);
+            saveToStorage();
+            renderServersList();
+            closeModal('createServerModal');
+            document.getElementById('serverName').value = '';
+            document.getElementById('serverDesc').value = '';
+            selectServer(server);
+        }
+        
+        function renderServersList() {
+            const list = document.getElementById('serversList');
+            list.innerHTML = '';
+            
+            servers.forEach(server => {
+                const li = document.createElement('li');
+                li.textContent = server.name;
+                li.onclick = () => selectServer(server);
+                if (currentServer && currentServer.id === server.id) {
+                    li.classList.add('active');
+                }
+                list.appendChild(li);
+            });
+        }
+        
+        function selectServer(server) {
+            currentServer = server;
+            renderServersList();
+            
+            document.getElementById('selectServerView').classList.remove('active');
+            document.getElementById('chatView').classList.add('active');
+            
+            document.getElementById('currentServerName').textContent = server.name;
+            document.getElementById('serverDescription').textContent = server.description || '';
+            
+            renderMessages();
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (!text || !currentServer) return;
+            
+            currentServer.messages.push({
+                id: ++messageId,
+                username: currentUser.username,
+                text,
+                photo: null,
+                timestamp: new Date().toISOString()
+            });
+            
+            saveToStorage();
+            input.value = '';
+            renderMessages();
+        }
+        
+        document.getElementById('messageInput')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        function renderMessages() {
+            if (!currentServer) return;
+            
+            const container = document.getElementById('messagesContainer');
+            container.innerHTML = '';
+            
+            currentServer.messages.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = `message ${msg.username === currentUser.username ? 'own' : ''}`;
+                
+                const time = new Date(msg.timestamp).toLocaleTimeString();
+                let content = `<div class="message-header"><span>${msg.username}</span><span>${time}</span></div><div class="message-bubble">`;
+                
+                if (msg.text) {
+                    content += `<div class="message-text">${escapeHtml(msg.text)}</div>`;
+                }
+                
+                if (msg.photo) {
+                    content += `<img src="${msg.photo}" class="message-photo" onclick="viewPhoto('${msg.photo}')">`;
+                }
+                
+                content += '</div>';
+                div.innerHTML = content;
+                container.appendChild(div);
+            });
+            
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function uploadPhoto() {
+            document.getElementById('photoInput').click();
+        }
+        
+        document.getElementById('photoInput')?.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file || !currentServer) return;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                currentServer.messages.push({
+                    id: ++messageId,
+                    username: currentUser.username,
+                    text: null,
+                    photo: event.target.result,
+                    timestamp: new Date().toISOString()
+                });
+                
+                saveToStorage();
+                renderMessages();
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        });
+        
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+        
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+        
+        window.onclick = (event) => {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        };
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function viewPhoto(url) {
+            const modal = document.createElement('div');
+            modal.className = 'modal active';
+            modal.innerHTML = `
+                <div class="modal-content" style="max-width: 600px;">
+                    <img src="${url}" style="width: 100%; border-radius: 8px; max-height: 80vh; object-fit: contain;">
+                    <button onclick="this.parentElement.parentElement.remove()" class="btn-primary" style="margin-top: 15px; width: 100%;">Close</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+    </script>
+</body>
+</html>

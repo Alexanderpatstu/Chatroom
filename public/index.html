@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗨️ Chatroom</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- AUTH SCREEN -->
+        <div id="authScreen" class="screen active">
+            <div class="auth-container">
+                <div class="auth-box">
+                    <h1>🗨️ Chatroom</h1>
+                    <p class="subtitle">Local LAN Messaging</p>
+                    
+                    <div class="auth-tabs">
+                        <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+                        <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+                    </div>
+                    
+                    <!-- Login Form -->
+                    <form id="loginForm" class="auth-form active">
+                        <input type="text" id="loginUsername" placeholder="Username" required>
+                        <input type="password" id="loginPassword" placeholder="Password" required>
+                        <button type="submit" class="btn-primary">Login</button>
+                        <p id="loginError" class="error-msg"></p>
+                    </form>
+                    
+                    <!-- Register Form -->
+                    <form id="registerForm" class="auth-form">
+                        <input type="text" id="registerUsername" placeholder="Username" required>
+                        <input type="password" id="registerPassword" placeholder="Password" required>
+                        <input type="password" id="registerConfirm" placeholder="Confirm Password" required>
+                        <button type="submit" class="btn-primary">Register</button>
+                        <p id="registerError" class="error-msg"></p>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MAIN CHAT SCREEN -->
+        <div id="mainScreen" class="screen">
+            <div class="chat-container">
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-header">
+                        <h2>🗨️ Chatroom</h2>
+                        <div class="user-info">
+                            <span id="currentUsername"></span>
+                            <button onclick="logout()" class="btn-logout">Logout</button>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h3>Servers</h3>
+                        <button onclick="showCreateServer()" class="btn-new-server">+ New Server</button>
+                        <ul id="serversList" class="servers-list"></ul>
+                    </div>
+                </aside>
+                
+                <!-- Main Chat Area -->
+                <main class="chat-main">
+                    <!-- Server Selection Screen -->
+                    <div id="selectServerView" class="view active">
+                        <div class="empty-state">
+                            <div class="empty-icon">📡</div>
+                            <h2>Select a Server</h2>
+                            <p>Choose an existing server or create a new one to start chatting</p>
+                            <button onclick="showCreateServer()" class="btn-primary">Create New Server</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Chat Room View -->
+                    <div id="chatView" class="view">
+                        <div class="chat-header">
+                            <div>
+                                <h2 id="currentServerName"></h2>
+                                <p id="serverDescription"></p>
+                            </div>
+                            <div class="chat-header-actions">
+                                <button onclick="showServerMembers()" class="btn-icon">👥 Members</button>
+                                <button onclick="showDeleteServer()" class="btn-icon btn-danger">🗑️ Delete</button>
+                            </div>
+                        </div>
+                        
+                        <div class="messages-container" id="messagesContainer"></div>
+                        
+                        <div class="chat-input-area">
+                            <textarea id="messageInput" placeholder="Type a message..."></textarea>
+                            <div class="input-actions">
+                                <button onclick="uploadPhoto()" class="btn-icon">📸 Photo</button>
+                                <button onclick="sendMessage()" class="btn-primary">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MODALS -->
+    
+    <!-- Create Server Modal -->
+    <div id="createServerModal" class="modal">
+        <div class="modal-content">
+            <h2>Create New Server</h2>
+            <input type="text" id="serverName" placeholder="Server Name" required>
+            <textarea id="serverDesc" placeholder="Description (optional)"></textarea>
+            <div class="modal-actions">
+                <button onclick="createServer()" class="btn-primary">Create</button>
+                <button onclick="closeModal('createServerModal')" class="btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Server Members Modal -->
+    <div id="membersModal" class="modal">
+        <div class="modal-content">
+            <h2>Server Members</h2>
+            <ul id="membersList" class="members-list"></ul>
+            <button onclick="closeModal('membersModal')" class="btn-primary">Close</button>
+        </div>
+    </div>
+    
+    <!-- Delete Server Modal -->
+    <div id="deleteServerModal" class="modal">
+        <div class="modal-content">
+            <h2>Delete Server?</h2>
+            <p id="deleteWarning">This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button onclick="confirmDelete()" class="btn-danger">Delete</button>
+                <button onclick="closeModal('deleteServerModal')" class="btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <input type="file" id="photoInput" accept="image/*" style="display: none;">
+    
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
